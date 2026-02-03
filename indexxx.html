@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SHEREBOY TECH — App</title>
+
+  <!--
+    Single-file "app-style" professional frontend for SHEREBOY TECH LIMITED.
+    - Minimal visible text. Explanations are provided as comments inside the file.
+    - SPA layout (sidebar + content), music player/playlist, drag/drop uploads,
+      image gallery, contact form with mailto fallback, settings stored locally.
+    - The site is frontend-only. Backend endpoints referenced (e.g. /api/contact)
+      are placeholders you can wire to your server later.
+  -->
+
+  <style>
+    /* App-style UI: compact, responsive, professional dark theme */
+    :root{
+      --bg:#0b1220;
+      --panel:#0f1724;
+      --muted:#9aa4b2; 
+      --accent:#7c3aed;
+      --glass: rgba(255,255,255,0.03);
+      --success:#22c55e;
+      --danger:#ef4444;
+      --radius:12px;
+      --gap:16px;
+      --max-width:1200px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg,#060812 0%, #071025 100%);
+      color:#e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      justify-content:center;
+      padding:24px;
+    }
+
+    /* App container */
+    .app {
+      width:100%;
+      max-width:var(--max-width);
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      border-radius:18px;
+      display:grid;
+      grid-template-columns: 260px 1fr;
+      gap:var(--gap);
+      overflow:hidden;
+      box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+      min-height:640px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      padding:20px;
+      border-right:1px solid rgba(255,255,255,0.03);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .brand {
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:6px;
+    }
+    .logo {
+      width:48px;height:48px;border-radius:10px;background:var(--glass);display:grid;place-items:center;overflow:hidden;
+    }
+    .logo img{width:100%;height:100%;object-fit:contain;display:block}
+    .brand h1{font-size:0.95rem;margin:0}
+    .brand p{margin:0;font-size:0.78rem;color:var(--muted)}
+
+    nav.nav { display:flex;flex-direction:column;gap:6px;margin-top:6px }
+    .nav button {
+      background:transparent;border:0;color:var(--muted);text-align:left;padding:10px;border-radius:10px;cursor:pointer;font-weight:600;
+      transition:all .14s ease;
+    }
+    .nav button.active, .nav button:hover {
+      color:var(--accent);
+      background:linear-gradient(90deg, rgba(124,58,237,0.06), transparent);
+    }
+
+    .sidebar .spacer {flex:1}
+    .small {font-size:0.8rem;color:var(--muted)}
+
+    /* Top bar inside main area */
+    .main {
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      position:relative;
+    }
+
+    .topbar {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+    }
+    .search {
+      background:var(--panel);
+      padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);
+      display:flex;gap:8px;align-items:center;
+    }
+    .search input{background:transparent;border:0;outline:0;color:inherit;width:280px}
+
+    /* Content area: cards and sections */
+    .content {
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:16px;
+      align-items:start;
+    }
+
+    .card {
+      background:rgba(255,255,255,0.02);
+      padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.02);
+    }
+    .card h3{margin:0 0 8px;font-size:1rem;color:var(--accent)}
+
+    /* Playlist / list styles */
+    .list {display:flex;flex-direction:column;gap:8px}
+    .track {
+      display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;cursor:default;
+      transition:background .12s;
+    }
+    .track:hover{background:rgba(255,255,255,0.01)}
+    .track .meta{flex:1;min-width:0}
+    .muted {color:var(--muted);font-size:0.9rem}
+
+    /* Player controls */
+    .player {
+      display:flex;align-items:center;gap:12px;
+      padding:10px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.01), transparent);
+    }
+    .player button{background:transparent;border:0;color:var(--muted);cursor:pointer;padding:8px;border-radius:8px}
+    .progress{height:6px;background:rgba(255,255,255,0.03);border-radius:6px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent), #4c1d95);width:0%}
+
+    /* Gallery */
+    .gallery {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .gallery img{width:100%;height:120px;object-fit:cover;border-radius:8px}
+
+    /* Upload area */
+    .drop {
+      border:2px dashed rgba(255,255,255,0.03);padding:18px;border-radius:12px;text-align:center;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+    }
+    .btn { background:var(--accent); color:white; border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700 }
+    .btn.ghost { background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted) }
+
+    /* Contact inputs */
+    .field {display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+    input[type="text"], input[type="email"], textarea {
+      background:transparent;border:1px solid rgba(255,255,255,0.03);padding:8px;border-radius:8px;color:inherit;
+    }
+
+    /* Settings */
+    .switch {display:inline-flex;align-items:center;gap:8px}
+    .chip {padding:6px 8px;background:rgba(255,255,255,0.02);border-radius:999px;font-size:0.85rem;color:var(--muted)}
+
+    /* responsive */
+    @media (max-width:980px){
+      .app { grid-template-columns: 1fr; min-height:unset }
+      .content { grid-template-columns: 1fr; }
+      .gallery img{height:100px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="SHEREBOY Tech app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" aria-label="Sidebar">
+      <div class="brand" title="SHEREBOY TECH LIMITED">
+        <div class="logo" id="logoBox" aria-hidden="false">
+          <!-- Inline SVG placeholder. Replace by selecting a logo file in settings. -->
+          <img src="Shereboy Tech Ltd.jpg">
+        </div>
+        <div>
+          <h1>SHEREBOY TECH</h1>
+          <p class="small">Frontend · Music</p>
+        </div>
+      </div>
+
+      <nav class="nav" role="navigation" aria-label="Main">
+        <!-- Buttons control routes via data-show. Minimal visible text per request. -->
+        <button class="nav-btn active" data-show="dashboard">Dashboard</button>
+        <button class="nav-btn" data-show="music">Music</button>
+        <button class="nav-btn" data-show="library">Library</button>
+        <button class="nav-btn" data-show="uploads">Uploads</button>
+        <button class="nav-btn" data-show="contact">Contact</button>
+        <button class="nav-btn" data-show="settings">Settings</button>
+        <button class="nav-btn" data-show="help">Help</button>
+      </nav>
+
+      <div class="spacer"></div>
+
+      <!-- Contact quick actions kept compact -->
+      <div>
+        <div class="small muted">Email</div>
+        <div class="chip" title="Email">shereboytechltd@gmail.com</div>
+        <div style="height:8px"></div>
+        <div class="small muted">Phone</div>
+        <div class="chip">07010288040</div>
+        <div style="height:8px"></div>
+        <div class="small muted">WhatsApp</div>
+        <div class="chip">08124529757</div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <div class="topbar">
+        <div class="search card" role="search" aria-label="Search">
+          <!-- Search is UI-only placeholder; can be wired to filter lists -->
+          <svg width="16" height="16" style="opacity:0.7" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35" stroke="#9aa4b2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="#9aa4b2" stroke-width="1.6"/></svg>
+          <input id="quickSearch" placeholder="Search tracks, photos, projects..." />
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="chip" id="userDisplay">You</div>
+          <button class="btn ghost" id="openPlayer">Player</button>
+        </div>
+      </div>
+
+      <!-- CONTENT: switched by JS (data-route) -->
+      <div class="content">
+        <!-- Primary column -->
+        <section id="dashboard" class="card" data-route>
+          <h3>Welcome</h3>
+          <!-- Minimal visible text; details are in comments below. -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="card" style="padding:10px">
+              <div class="small muted">Now Playing</div>
+              <div id="nowPlaying" class="muted">—</div>
+              <div style="height:6px"></div>
+              <!-- Player controls (small) -->
+              <div class="player" style="margin-top:8px">
+                <button id="prevBtn" title="Previous">⏮</button>
+                <button id="playBtn" title="Play/Pause">▶️</button>
+                <button id="nextBtn" title="Next">⏭</button>
+                <div style="flex:1">
+                  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+                    <i id="progressBar"></i>
+                  </div>
+                </div>
+                <div class="small muted" id="timeView">00:00</div>
+              </div>
+            </div>
+
+            <div class="card" style="padding:10px">
+              <div class="small muted">Quick Upload</div>
+              <div class="drop" id="quickDrop">
+                <div class="muted">Drop audio or images here</div>
+                <div style="height:8px"></div>
+                <div style="display:flex;gap:8px;justify-content:center">
+                  <button class="btn" id="quickSelect">Select</button>
+                  <button class="btn ghost" id="openUploads">Uploads</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div style="display:flex;gap:12px">
+            <div style="flex:1">
+              <div class="small muted">Recent Tracks</div>
+              <div id="recentTracks" class="list" style="margin-top:8px;"></div>
+            </div>
+            <div style="width:320px">
+              <div class="small muted">Gallery</div>
+              <div id="miniGallery" class="gallery" style="margin-top:8px"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right column -->
+        <aside>
+          <div id="rightPanel" class="card">
+            <h3>Overview</h3>
+            <div class="small muted">Use the left nav to switch sections. This app-style interface is ready to connect to a backend for persistence and streaming.</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- MUSIC SECTION -->
+      <section id="music" class="card" data-route style="display:none">
+        <h3>Music</h3>
+        <!--
+          Music section:
+          - Drag/drop and file selector add audio to playlist.
+          - Player supports play/pause, next/prev and progress.
+          - Tracks are stored in-memory during the session. Use the Uploads section to prepare server requests.
+        -->
+        <div style="display:flex;gap:12px">
+          <div style="flex:1">
+            <div class="drop" id="musicDrop">Drop audio here or <button id="musicSelect" class="btn">Choose files</button></div>
+            <div style="height:12px"></div>
+            <div id="playlist" class="list"></div>
+          </div>
+
+          <div style="width:360px">
+            <div class="card">
+              <div class="small muted">Player</div>
+              <div style="height:8px"></div>
+              <div class="player">
+                <button id="mPrev">⏮</button>
+                <button id="mPlay">▶️</button>
+                <button id="mNext">⏭</button>
+                <div style="flex:1">
+                  <div class="progress"><i id="mProgress"></i></div>
+                </div>
+                <div class="small muted" id="mTime">00:00</div>
+              </div>
+              <div style="height:12px"></div>
+              <div class="small muted">Queue</div>
+              <div id="queue" style="margin-top:8px" class="list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIBRARY (images & media) -->
+      <section id="library" class="card" data-route style="display:none">
+        <h3>Library</h3>
+        <!-- Image gallery -->
+        <div class="small muted">Photos</div>
+        <div style="height:8px"></div>
+        <div id="gallery" class="gallery"></div>
+      </section>
+
+      <!-- UPLOADS: simulate and prepare files for backend -->
+      <section id="uploads" class="card" data-route style="display:none">
+        <h3>Uploads</h3>
+        <!--
+          Uploads section:
+          - Shows selected files.
+          - "Upload" button will POST to /api/upload/* endpoints if available.
+          - This is safe to test locally; without backend the requests will fail and the UI will fallback.
+        -->
+        <div id="uploadList" class="list"></div>
+        <div style="height:8px"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="startUpload">Upload to Server</button>
+          <button class="btn ghost" id="clearUploads">Clear</button>
+        </div>
+        <div id="uploadStatus" class="small muted" style="margin-top:8px"></div>
+      </section>
+
+      <!-- CONTACT -->
+      <section id="contact" class="card" data-route style="display:none">
+        <h3>Contact</h3>
+        <!--
+          Contact form posts JSON to /api/contact by default.
+          If no server is present the form opens the user's mail client (mailto).
+          Keep the UI minimal per request.
+        -->
+        <form id="contactForm">
+          <div class="field">
+            <input type="text" name="name" placeholder="Your name" required />
+          </div>
+          <div class="field">
+            <input type="email" name="email" placeholder="Email" required />
+          </div>
+          <div class="field">
+            <textarea name="message" rows="4" placeholder="Message" required></textarea>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" type="submit">Send</button>
+            <button class="btn ghost" id="openMail" type="button">Open Mail App</button>
+          </div>
+          <div id="contactMsg" class="small muted" style="margin-top:8px"></div>
+        </form>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="settings" class="card" data-route style="display:none">
+        <h3>Settings</h3>
+        <!--
+          Settings are stored in localStorage:
+           - display name
+           - theme (light/dark toggle not fully implemented but placeholder here)
+           - persisted logo data URL for preview
+        -->
+        <div class="field">
+          <label class="small muted">Display name</label>
+          <input type="text" id="displayName" placeholder="SHEREBOY TECH" />
+        </div>
+
+        <div class="field">
+          <label class="small muted">Logo (preview only)</label>
+          <input type="file" id="logoInput" accept="image/*" />
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn" id="saveSettingsBtn">Save</button>
+          <div id="settingsMsg" class="small muted"></div>
+        </div>
+      </section>
+
+      <!-- HELP -->
+      <section id="help" class="card" data-route style="display:none">
+        <h3>Help</h3>
+        <!-- Minimal UI help. Expand later into FAQ or knowledge base. -->
+        <div class="small muted">Use the left nav. Uploads require a backend to persist files. Contact posts to /api/contact (or opens mail client).</div>
+      </section>
+
+      <!-- Invisible audio element used by players -->
+      <audio id="audio" preload="auto"></audio>
+<!--
+  About page / section for SHEREBOY TECH LIMITED
+  - Paste this into your site where the About content should appear.
+  - Visible text is professional and ready to use.
+  - Customize founder name, year, or any specifics as you like.
+-->
+<section id="about-company" style="max-width:900px;margin:0 auto;padding:28px;border-radius:12px;background:rgba(255,255,255,0.02);">
+  <header style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">
+    <!-- Logo placeholder: replace src with your logo file or data URL -->
+    <div style="width:72px;height:72px;border-radius:10px;overflow:hidden;background:linear-gradient(90deg,#7c3aed44,#4c1d9544);display:grid;place-items:center;">
+      <img alt="SHEREBOY TECH logo" src="Shereboy Tech Ltd.jpg" style="width:64px;height:64px;object-fit:contain;" />
+    </div>
+    <div>
+      <h1 style="margin:0;font-size:1.4rem;">SHEREBOY TECH LIMITED</h1>
+      <p style="margin:4px 0 0;color:#9aa4b2;font-size:0.95rem;">Frontend development • Music production • Digital experiences</p>
+    </div>
+  </header>
+
+  <!-- Short elevator pitch -->
+  <p style="margin:0 0 12px;color:#e6eef8;">
+    SHEREBOY TECH LIMITED is a creative technology company that blends premium frontend engineering with music production and artist-first media services. We build beautiful, performant web experiences and help independent artists publish, present, and promote their music.
+  </p>
+
+  <!-- Mission / Vision -->
+  <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;">
+    <div style="flex:1;min-width:240px;">
+      <h3 style="margin:0 0 6px;color:#7c3aed;">Our mission</h3>
+      <p style="margin:0;color:#cfe3ff;">To craft elegant, accessible front-end applications and provide musicians with modern tools to share their work — combining design, code, and sound in one place.</p>
+    </div>
+
+    <div style="flex:1;min-width:240px;">
+      <h3 style="margin:0 0 6px;color:#7c3aed;">Our vision</h3>
+      <p style="margin:0;color:#cfe3ff;">To be a go-to studio for creators who want exceptional web experiences and artist-friendly music publishing — where great design meets technical reliability.</p>
+    </div>
+  </div>
+
+  <!-- What we do -->
+  <section style="margin-top:18px;">
+    <h3 style="margin:0 0 8px;color:#7c3aed;">Core services</h3>
+    <ul style="margin:0 0 12px 18px;color:#cfe3ff;line-height:1.6">
+      <li><strong>Frontend development</strong> — responsive, accessible websites and single-page apps (React, Vue, or vanilla HTML/CSS/JS).</li>
+      <li><strong>UI / UX & Product Design</strong> — interaction design, prototyping, and polished interfaces.</li>
+      <li><strong>Music Production & Release Workflows</strong> — upload/preview tools, lightweight content management, and release-ready audio handling.</li>
+      <li><strong>Portfolio & Media Management</strong> — image galleries, media players, and artist portfolios.</li>
+      <li><strong>Consulting & Deployment</strong> — hosting guidance, CI/CD, and performance optimizations.</li>
+    </ul>
+  </section>
+
+  <!-- How we work -->
+  <section style="margin-top:6px;">
+    <h3 style="margin:0 0 8px;color:#7c3aed;">How we work</h3>
+    <ol style="margin:0;color:#cfe3ff;line-height:1.6;padding-left:18px">
+      <li>Discover: we listen, scope the goals, and plan the features you need.</li>
+      <li>Create: iterate quickly on UI designs and interactive prototypes.</li>
+      <li>Build: implement production-ready frontend and media tooling.</li>
+      <li>Deliver & Support: deploy, monitor, and extend the site as your needs grow.</li>
+    </ol>
+  </section>
+
+  <!-- Values / Why choose us -->
+  <section style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:220px;">
+      <h4 style="margin:0 0 6px;color:#7c3aed;">Why choose SHEREBOY TECH</h4>
+      <ul style="margin:0;color:#cfe3ff;line-height:1.6;padding-left:18px">
+        <li>Artist-first mindset — we understand both code and creative workflows.</li>
+        <li>Fast, modern frontends optimized for real users.</li>
+        <li>Privacy-conscious: minimal third-party tracking unless you request integrations.</li>
+        <li>Clear handover: clean code and deployment instructions when the project completes.</li>
+      </ul>
+    </div>
+
+    <div style="flex:1;min-width:220px;">
+      <h4 style="margin:0 0 6px;color:#7c3aed;">Founder</h4>
+      <p style="margin:0;color:#cfe3ff;">
+        SHEREBOY TECH was formed by a frontend developer and musician who bridges both disciplines to build meaningful web experiences and music tools. (You can replace this line with your full name or short bio.)
+      </p>
+    </div>
+  </section>
+
+  <!-- CTA and contact -->
+  <footer style="margin-top:18px;border-top:1px solid rgba(255,255,255,0.02);padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div>
+      <div style="color:#cfe3ff;font-weight:700">Ready to build or release?</div>
+      <div style="color:#9aa4b2;font-size:0.95rem;margin-top:4px">Contact us to discuss your project or music release.</div>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center;">
+      <a href="mailto:shereboytechltd@gmail.com" style="text-decoration:none;">
+        <button class="btn" style="background:#7c3aed;border-radius:8px;padding:8px 12px;color:white;border:0;cursor:pointer">Email us</button>
+      </a>
+      <a href="tel:07010288040" style="text-decoration:none;">
+        <button style="background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:#cfe3ff;cursor:pointer">Call</button>
+      </a>
+    </div>
+  </footer>
+</section>
+    </main>
+  </div>
+
+  <script>
+    /***************************************************************
+     * SHEREBOY TECH — Single-file "app" frontend
+     *
+     * Comments in code explain design and how to wire to a backend.
+     * Visible UI is intentionally compact / app-like per request.
+     ***************************************************************/
+
+    // ---- App state ----
+    const state = {
+      tracks: [],        // {id, name, file, url, duration}
+      images: [],        // {id, name, file, url}
+      queueIdx: -1,      // current index in tracks
+      uploads: [],       // files staged for upload
+      settings: {
+        name: 'SHEREBOY TECH'
+      }
+    };
+
+    // ---- Helpers ----
+    const $ = (sel, ctx=document) => ctx.querySelector(sel);
+    const $$ = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+    const uid = (p='id') => `${p}_${Math.random().toString(36).slice(2,9)}`;
+
+    // ---- Routing (simple SPA) ----
+    const navButtons = $$('.nav-btn');
+    navButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        navButtons.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        showRoute(btn.dataset.show);
+      });
+    });
+    function showRoute(name) {
+      $$('[data-route]').forEach(el => el.style.display = (el.id === name ? '' : 'none'));
+    }
+
+    // Start on dashboard
+    showRoute('dashboard');
+
+    // ---- Search (UI-only, filter lists) ----
+    $('#quickSearch').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      if (!q) {
+        // reset visibility
+        $$('.track').forEach(t => t.style.display = '');
+        $$('.gallery img').forEach(i => i.style.display = '');
+        return;
+      }
+      $$('.track').forEach(t => {
+        const txt = t.dataset.name || '';
+        t.style.display = txt.toLowerCase().includes(q) ? '' : 'none';
+      });
+      $$('.gallery img').forEach(i => {
+        const txt = i.alt || '';
+        i.style.display = txt.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+
+    // ---- Drag & Drop + File selection for music and images ----
+    function handleFiles(files) {
+      // Separate audio and images
+      Array.from(files).forEach(f => {
+        if (f.type.startsWith('audio/')) addTrack(f);
+        else if (f.type.startsWith('image/')) addImage(f);
+        else {
+          // treat others as uploads (documents, archives) if desired
+          stageUpload(f);
+        }
+      });
+      refreshUI();
+    }
+
+    // Generic drag/drop helpers
+    function makeDropzone(el, onFiles) {
+      el.addEventListener('dragover', (ev)=>{ ev.preventDefault(); el.style.borderColor = 'rgba(124,58,237,0.6)'; });
+      el.addEventListener('dragleave', ()=>{ el.style.borderColor = 'rgba(255,255,255,0.03)'; });
+      el.addEventListener('drop', (ev)=>{ ev.preventDefault(); el.style.borderColor='rgba(255,255,255,0.03)'; onFiles(ev.dataTransfer.files); });
+    }
+
+    // Quick drop & select
+    makeDropzone($('#quickDrop'), handleFiles);
+    $('#quickSelect').addEventListener('click', ()=> {
+      const input = document.createElement('input'); input.type='file'; input.multiple=true;
+      input.onchange = (e) => handleFiles(e.target.files);
+      input.click();
+    });
+
+    // Music drop/select
+    makeDropzone($('#musicDrop'), handleFiles);
+    $('#musicSelect').addEventListener('click', ()=> {
+      const input = document.createElement('input'); input.type='file'; input.multiple=true; input.accept='audio/*';
+      input.onchange = (e) => handleFiles(e.target.files);
+      input.click();
+    });
+
+    // Clicking open uploads from dashboard
+    $('#openUploads').addEventListener('click', ()=> {
+      navButtons.forEach(b=>b.classList.remove('active'));
+      const target = $('.nav button[data-show="uploads"]');
+      target.classList.add('active');
+      showRoute('uploads');
+    });
+
+    // ---- Add track and image helpers ----
+    function addTrack(file) {
+      const id = uid('t');
+      const url = URL.createObjectURL(file);
+      const track = {id, name: file.name, file, url, duration:0};
+      state.tracks.push(track);
+      state.uploads.push({id, file, type:'audio'});
+      // try to learn duration (async)
+      const a = new Audio();
+      a.src = url;
+      a.addEventListener('loadedmetadata', ()=> {
+        track.duration = Math.round(a.duration);
+        refreshUI();
+      });
+    }
+
+    function addImage(file) {
+      const id = uid('i');
+      const url = URL.createObjectURL(file);
+      const img = {id, name:file.name, file, url};
+      state.images.push(img);
+      state.uploads.push({id, file, type:'image'});
+    }
+
+    function stageUpload(file) {
+      const id = uid('u');
+      state.uploads.push({id, file, type:'file'});
+    }
+
+    // ---- UI refresh functions ----
+    function refreshUI() {
+      // Playlist
+      const playlist = $('#playlist'); if (playlist) playlist.innerHTML = '';
+      const queue = $('#queue'); if (queue) queue.innerHTML = '';
+      const recent = $('#recentTracks'); if (recent) recent.innerHTML = '';
+      state.tracks.forEach((t, idx) => {
+        const el = document.createElement('div');
+        el.className = 'track';
+        el.dataset.name = t.name;
+        el.innerHTML = `<div style="width:36px;height:36px;border-radius:6px;background:linear-gradient(90deg,rgba(124,58,237,0.2),transparent);display:grid;place-items:center;font-weight:700">${idx+1}</div>
+                        <div class="meta"><div style="font-weight:700">${t.name}</div><div class="muted">${t.duration?formatTime(t.duration):'–'}</div></div>
+                        <div><button class="btn ghost" data-idx="${idx}">Play</button></div>`;
+        playlist && playlist.appendChild(el);
+
+        // attach play button
+        el.querySelector('button').addEventListener('click', ()=> playIndex(idx));
+        // queue
+        const qel = el.cloneNode(true);
+        qel.querySelector('button').addEventListener('click', ()=> playIndex(idx));
+        queue && queue.appendChild(qel);
+
+        // recent
+        const rel = document.createElement('div'); rel.className='track'; rel.innerHTML = `<div class="meta"><div style="font-weight:700">${t.name}</div></div>`;
+        recent && recent.appendChild(rel);
+      });
+
+      // Gallery
+      const g = $('#gallery'); if (g) g.innerHTML = '';
+      const mg = $('#miniGallery'); if (mg) mg.innerHTML = '';
+      state.images.forEach(img => {
+        const i = document.createElement('img');
+        i.src = img.url; i.alt = img.name;
+        g && g.appendChild(i);
+        mg && mg.appendChild(i.cloneNode());
+      });
+
+      // Uploads list
+      const upl = $('#uploadList'); if (upl) {
+        upl.innerHTML = '';
+        state.uploads.forEach((u, i) => {
+          const r = document.createElement('div');
+          r.className = 'track';
+          r.innerHTML = `<div class="meta"><div style="font-weight:700">${u.file.name}</div><div class="muted">${u.type}</div></div>
+                         <div><button class="btn ghost" data-u="${i}">Remove</button></div>`;
+          upl.appendChild(r);
+          r.querySelector('button').addEventListener('click', ()=> {
+            state.uploads.splice(i,1);
+            refreshUI();
+          });
+        });
+      }
+
+      // nowPlaying
+      const np = $('#nowPlaying'); if (np) {
+        const cur = state.tracks[state.queueIdx];
+        np.textContent = cur ? cur.name : '—';
+      }
+
+      // display name
+      $('#userDisplay').textContent = state.settings.name || 'You';
+    }
+
+    // ---- Audio player ----
+    const audio = $('#audio');
+    const playBtn = $('#playBtn');
+    const prevBtn = $('#prevBtn');
+    const nextBtn = $('#nextBtn');
+    const progressBar = $('#progressBar');
+    const timeView = $('#timeView');
+
+    playBtn && playBtn.addEventListener('click', ()=> togglePlay());
+    prevBtn && prevBtn.addEventListener('click', ()=> prevTrack());
+    nextBtn && nextBtn.addEventListener('click', ()=> nextTrack());
+
+    // secondary controls (in music section)
+    $('#mPlay').addEventListener('click', ()=> togglePlay());
+    $('#mPrev').addEventListener('click', ()=> prevTrack());
+    $('#mNext').addEventListener('click', ()=> nextTrack());
+
+    // play a given index
+    function playIndex(i) {
+      if (i < 0 || i >= state.tracks.length) return;
+      state.queueIdx = i;
+      const t = state.tracks[i];
+      audio.src = t.url;
+      audio.play();
+      updatePlayButtons(true);
+      refreshUI();
+    }
+    function togglePlay() {
+      if (!audio.src) {
+        if (state.tracks.length) return playIndex(0);
+        return;
+      }
+      if (audio.paused) audio.play();
+      else audio.pause();
+    }
+    function prevTrack() {
+      if (state.queueIdx > 0) playIndex(state.queueIdx - 1);
+    }
+    function nextTrack() {
+      if (state.queueIdx < state.tracks.length - 1) playIndex(state.queueIdx + 1);
+    }
+
+    // audio events
+    audio.addEventListener('play', ()=> updatePlayButtons(true));
+    audio.addEventListener('pause', ()=> updatePlayButtons(false));
+    audio.addEventListener('timeupdate', ()=> {
+      const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+      progressBar.style.width = pct + '%';
+      $('#mProgress').style.width = pct + '%';
+      timeView.textContent = formatTime(Math.floor(audio.currentTime)) + ' / ' + (audio.duration ? formatTime(Math.floor(audio.duration)) : '00:00');
+      $('#mTime').textContent = formatTime(Math.floor(audio.currentTime));
+    });
+    audio.addEventListener('ended', ()=> nextTrack());
+
+    function updatePlayButtons(isPlaying) {
+      const icon = isPlaying ? '⏸' : '▶️';
+      playBtn && (playBtn.textContent = icon);
+      $('#mPlay') && ($('#mPlay').textContent = icon);
+    }
+
+    function formatTime(s) {
+      if (!s && s !== 0) return '00:00';
+      const m = Math.floor(s/60); const sec = Math.floor(s%60).toString().padStart(2,'0');
+      return `${m}:${sec}`;
+    }
+
+    // ---- Upload to server (simulated) ----
+    $('#startUpload').addEventListener('click', async () => {
+      const status = $('#uploadStatus');
+      if (state.uploads.length === 0) { status.textContent = 'No files staged.'; return; }
+      status.textContent = 'Uploading...';
+
+      // Send files one by one to a placeholder endpoint.
+      // Replace /api/upload/* with real endpoints (S3 signed URLs, etc.).
+      for (let u of state.uploads.slice()) {
+        const form = new FormData();
+        form.append(u.type === 'audio' ? 'track' : u.type === 'image' ? 'image' : 'file', u.file);
+        try {
+          const res = await fetch('/api/upload/' + (u.type === 'audio' ? 'music' : (u.type === 'image' ? 'image' : 'file')), {
+            method: 'POST',
+            body: form
+          });
+          if (!res.ok) {
+            const txt = await res.text();
+            status.textContent = 'Upload failed: ' + txt + ' (stopped)';
+            return;
+          }
+          // on success remove from staged list
+          state.uploads = state.uploads.filter(x => x.id !== u.id);
+        } catch (err) {
+          // No backend — fallback: show message and keep staged files
+          status.textContent = 'No server detected. Files remain staged. Use a backend or press "Clear".';
+          return;
+        }
+      }
+      status.textContent = 'All files uploaded.';
+      refreshUI();
+    });
+
+    $('#clearUploads').addEventListener('click', ()=> { state.uploads = []; refreshUI(); $('#uploadStatus').textContent=''; });
+
+    // ---- Contact form. Posts JSON to /api/contact. Fallback to mailto. ----
+    $('#contactForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const data = {
+        name: ev.target.name.value,
+        email: ev.target.email.value,
+        message: ev.target.message.value
+      };
+      const msg = $('#contactMsg');
+      msg.textContent = 'Sending...';
+      try {
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify(data)
+        });
+        if (res.ok) {
+          msg.textContent = 'Sent. Thank you.';
+          ev.target.reset();
+        } else {
+          msg.textContent = 'Server error — opening mail app.';
+          openMail(data);
+        }
+      } catch (err) {
+        msg.textContent = 'No server — opening mail app.';
+        openMail(data);
+      }
+    });
+
+    $('#openMail').addEventListener('click', ()=> {
+      const f = document.getElementById('contactForm');
+      openMail({name:f.name.value,email:f.email.value,message:f.message.value});
+    });
+
+    function openMail(data) {
+      const to = 'shereboytechltd@gmail.com';
+      const subject = encodeURIComponent('Contact from website: ' + (data.name||'Visitor'));
+      const body = encodeURIComponent(`Name: ${data.name}\nEmail: ${data.email}\n\n${data.message}`);
+      window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+    }
+
+    // ---- Settings: save display name and logo to localStorage ----
+    const settingsKey = 'sht_settings_v1';
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(settingsKey);
+        if (raw) {
+          state.settings = Object.assign(state.settings, JSON.parse(raw));
+        }
+      } catch (e) { console.warn('settings load', e) }
+      $('#displayName').value = state.settings.name || '';
+      $('#userDisplay').textContent = state.settings.name || 'You';
+      // load logo (dataURL) if present
+      if (state.settings.logoDataUrl) setLogoFromDataUrl(state.settings.logoDataUrl);
+    }
+    loadSettings();
+
+    $('#saveSettingsBtn').addEventListener('click', ()=> {
+      state.settings.name = $('#displayName').value || 'SHEREBOY TECH';
+      localStorage.setItem(settingsKey, JSON.stringify(state.settings));
+      $('#settingsMsg').textContent = 'Saved';
+      setTimeout(()=>$('#settingsMsg').textContent='',1400);
+      refreshUI();
+    });
+
+    // Logo input (stores small data URL in localStorage for preview)
+    $('#logoInput').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        state.settings.logoDataUrl = dataUrl;
+        localStorage.setItem(settingsKey, JSON.stringify(state.settings));
+        setLogoFromDataUrl(dataUrl);
+      };
+      reader.readAsDataURL(f);
+    });
+
+    function setLogoFromDataUrl(dataUrl) {
+      const logoBox = document.getElementById('logoBox');
+      logoBox.innerHTML = '';
+      const img = document.createElement('img'); img.src = dataUrl; img.alt = 'Logo';
+      logoBox.appendChild(img);
+    }
+
+    // Allow clicking current logo to open file picker
+    document.getElementById('logoBox').addEventListener('click', ()=> $('#logoInput').click());
+
+    // ---- Quick add: when user selects files in quickSelect or drag/drop, populate staged uploads ----
+    // (already handled by handleFiles)
+
+    // ---- Utilities ----
+    function formatTimeShort(s){ return formatTime(Math.floor(s)); }
+
+    // ---- Initialize UI / bind small controls ----
+    document.getElementById('quickSelect').addEventListener('click', ()=>{}); // already bound above
+
+    // "Open Player" shows dashboard tab + focuses player controls
+    $('#openPlayer').addEventListener('click', ()=> {
+      navButtons.forEach(b=>b.classList.remove('active'));
+      document.querySelector('.nav button[data-show="dashboard"]').classList.add('active');
+      showRoute('dashboard');
+      document.getElementById('playBtn').focus();
+    });
+
+    // Mini interactions: clicking remove from uploads handled during refreshUI creation
+
+    // ---- Persist session on unload (optional) ----
+    window.addEventListener('beforeunload', ()=> {
+      // Revoke object URLs to free memory (optional)
+      state.tracks.forEach(t => { try{ URL.revokeObjectURL(t.url); }catch(e){} });
+      state.images.forEach(i => { try{ URL.revokeObjectURL(i.url); }catch(e){} });
+    });
+
+    // ---- Initial UI render ----
+    refreshUI();
+
+    /****************************************************************
+     * Notes for wiring backend (not visible in UI):
+     *
+     * - Contact endpoint: POST /api/contact
+     *   Body: JSON { name, email, message }
+     *
+     * - Upload endpoints:
+     *   POST /api/upload/music   (multipart/form-data with key "track")
+     *   POST /api/upload/image   (multipart/form-data with key "image")
+     *
+     * - For production, implement authentication for upload endpoints, virus scanning,
+     *   rate limiting, and store files in cloud storage (S3, GCS, Cloudinary).
+     *
+     * - To convert this to a deployable app: extract files to a repo, add a minimal
+     *   Node/Express or serverless backend to accept uploads and save metadata to a database.
+     ****************************************************************/
+  </script>
+</body>
+</html>
